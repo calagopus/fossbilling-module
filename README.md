@@ -25,6 +25,7 @@ feature limits.
    - **Panel URL**: Your Calagopus panel URL (e.g. `https://panel.example.com`)
    - **API Key**: Your Calagopus admin API key
    - **Default User Language**: The language assigned to created panel users (e.g. `en`)
+   - **Delete Panel Users With Clients** (off by default): See [Deleting Clients](#deleting-clients)
 
    Saving verifies the connection against the panel.
 
@@ -53,6 +54,23 @@ suspended order unsuspends its server.
 FOSSBilling has no hook for product changes. After changing a product's configuration or moving
 an order to a different product, use **Sync with Panel** on the order's
 **Service Management** tab to push the limits, feature limits and egg variables to the server.
+
+## Deleting Clients
+
+FOSSBilling removes a deleted client's orders without running the module's delete action, so
+their servers stay on the panel. With **Delete Panel Users With Clients** enabled, deleting a
+client also deletes the linked panel user (external ID `fb-<client id>`) and every server that
+user owns on the panel, including servers not created through FOSSBilling. Servers that are
+already gone are ignored; any other panel error aborts the client deletion so nothing is left
+half-deleted. The panel is cleaned up before FOSSBilling removes the client, so if that removal
+fails afterwards, the panel user and servers are already gone. In a bulk delete, clients processed
+before a failing one stay deleted. Clients without a linked panel user are deleted as usual.
+
+This runs on FOSSBilling's `onBeforeAdminClientDelete` event. FOSSBilling only calls module event
+listeners that are registered in its hook table, which the cron job refreshes on every run and
+which is also refreshed when the module is activated. After uploading a module update that adds
+this listener, run the cron job once (or deactivate and reactivate the module) before relying on
+it.
 
 ## Deployment Modes
 

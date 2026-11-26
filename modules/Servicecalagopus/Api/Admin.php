@@ -22,15 +22,17 @@ class Admin extends \FOSSBilling\Api\AbstractApi
             'panel_url' => $settings['panel_url'] ?? '',
             'has_api_key' => !empty($settings['api_key']),
             'user_language' => $settings['user_language'] ?? 'en',
+            'delete_users_on_client_delete' => ($settings['delete_users_on_client_delete'] ?? '0') === '1',
         ];
     }
 
     /**
      * Save the module settings. The connection is verified before saving.
      *
-     * @optional string $panel_url     Calagopus panel URL
-     * @optional string $api_key       Calagopus admin API key, leave blank to keep the current key
-     * @optional string $user_language Language assigned to newly created panel users
+     * @optional string $panel_url                     Calagopus panel URL
+     * @optional string $api_key                       Calagopus admin API key, leave blank to keep the current key
+     * @optional string $user_language                 Language assigned to newly created panel users
+     * @optional string $delete_users_on_client_delete 1 to delete the linked panel user and their servers when a client is deleted
      */
     public function settings_save($data): bool
     {

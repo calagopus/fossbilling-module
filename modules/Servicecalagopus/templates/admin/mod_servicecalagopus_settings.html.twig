@@ -47,6 +47,20 @@
                     <input type="text" class="form-control" name="user_language" value="{{ settings.user_language }}" placeholder="en">
                     <div class="form-text">{{ 'Language assigned to panel users created by this module.'|trans }}</div>
                 </div>
+                <div class="col-lg-6">
+                    <label class="form-label">{{ 'Delete Panel Users With Clients'|trans }}</label>
+                    <div class="d-flex flex-wrap gap-3 pt-1">
+                        <label class="form-check">
+                            <input class="form-check-input" type="radio" name="delete_users_on_client_delete" value="1"{% if settings.delete_users_on_client_delete %} checked{% endif %}>
+                            <span class="form-check-label">{{ 'Yes'|trans }}</span>
+                        </label>
+                        <label class="form-check">
+                            <input class="form-check-input" type="radio" name="delete_users_on_client_delete" value="0"{% if not settings.delete_users_on_client_delete %} checked{% endif %}>
+                            <span class="form-check-label">{{ 'No'|trans }}</span>
+                        </label>
+                    </div>
+                    <div class="form-text">{{ 'When a client is deleted, also delete the linked panel user (matched by external ID) and every server they own on the panel. If the panel cannot be reached, the client is not deleted.'|trans }}</div>
+                </div>
             </div>
         {% endblock %}
 

@@ -116,7 +116,7 @@ class PterodactylImporter implements InjectionAwareInterface
                 $this->importOrder($pterodactyl, $calagopus, $order, $results);
                 ++$results['orders'];
             } catch (\Exception $e) {
-                $results['notes'][] = sprintf('Order #%d was not imported: %s', $order->id, $e->getMessage());
+                $results['notes'][] = __trans('Order #:id was not imported: :error', [':id' => (string) $order->id, ':error' => $e->getMessage()]);
             }
         }
 
@@ -156,12 +156,9 @@ class PterodactylImporter implements InjectionAwareInterface
         $locationUuid = $nodeUuid === null ? $this->matchLocation($pterodactyl, $calagopus, $locationId) : null;
 
         if ($eggUuid === null || ($nodeUuid === null && $locationUuid === null)) {
-            $results['notes'][] = sprintf(
-                'Product #%d (%s) was skipped: the %s could not be matched on the Calagopus panel.',
-                $product->getId(),
-                $product->getTitle(),
-                $eggUuid === null ? 'egg' : 'node/location'
-            );
+            $results['notes'][] = $eggUuid === null
+                ? __trans('Product #:id (:title) was skipped: the egg could not be matched on the Calagopus panel.', [':id' => (string) $product->getId(), ':title' => $product->getTitle()])
+                : __trans('Product #:id (:title) was skipped: the node/location could not be matched on the Calagopus panel.', [':id' => (string) $product->getId(), ':title' => $product->getTitle()]);
 
             return null;
         }
@@ -207,7 +204,7 @@ class PterodactylImporter implements InjectionAwareInterface
         try {
             return $this->service->validateProductConfig($new);
         } catch (InformationException $e) {
-            $results['notes'][] = sprintf('Product #%d (%s) was skipped: %s', $product->getId(), $product->getTitle(), $e->getMessage());
+            $results['notes'][] = __trans('Product #:id (:title) was skipped: :error', [':id' => (string) $product->getId(), ':title' => $product->getTitle(), ':error' => $e->getMessage()]);
 
             return null;
         }
@@ -227,11 +224,11 @@ class PterodactylImporter implements InjectionAwareInterface
             try {
                 $this->linkOwner($calagopus, $server, (int) $order->client_id);
             } catch (CalagopusAPIException $e) {
-                $results['notes'][] = sprintf('Order #%d: the server owner could not be linked to the client: %s', $order->id, $e->getMessage());
+                $results['notes'][] = __trans('Order #:id: the server owner could not be linked to the client: :error', [':id' => (string) $order->id, ':error' => $e->getMessage()]);
             }
         } elseif (!in_array($order->status, ['canceled', 'pending_setup', 'failed_setup'], true)) {
             ++$results['orders_unmatched'];
-            $results['notes'][] = sprintf('Order #%d: no matching server was found on the Calagopus panel.', $order->id);
+            $results['notes'][] = __trans('Order #:id: no matching server was found on the Calagopus panel.', [':id' => (string) $order->id]);
         }
 
         $model = $this->di['db']->dispense('service_calagopus');

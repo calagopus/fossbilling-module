@@ -17,7 +17,7 @@
             {% if service.server is defined %}
                 <tr>
                     <td class="text-end">{{ 'Server Name'|trans }}:</td>
-                    <td>{{ service.server.name }}</td>
+                    <td class="text-wrap text-break">{{ service.server.name }}</td>
                 </tr>
                 <tr>
                     <td class="text-end">{{ 'External ID'|trans }}:</td>
@@ -33,11 +33,11 @@
                 </tr>
                 <tr>
                     <td class="text-end">{{ 'Address'|trans }}:</td>
-                    <td>{{ service.server.address|default('-') }}</td>
+                    <td class="text-wrap text-break">{{ service.server.address|default('-') }}</td>
                 </tr>
                 <tr>
                     <td class="text-end">{{ 'Owner'|trans }}:</td>
-                    <td>{{ service.server.owner.username|default('-') }} ({{ service.server.owner.email|default('-') }})</td>
+                    <td class="text-wrap text-break">{{ service.server.owner.username|default('-') }} ({{ service.server.owner.email|default('-') }})</td>
                 </tr>
                 <tr>
                     <td class="text-end">{{ 'State'|trans }}:</td>
@@ -58,7 +58,7 @@
                 {% endfor %}
                 <tr>
                     <td class="text-end">{{ 'Feature Limits'|trans }}:</td>
-                    <td>
+                    <td class="text-wrap">
                         {% for include in service.server.includes %}
                             {{ include.label }} {{ include.value }}{% if not loop.last %} &middot; {% endif %}
                         {% endfor %}

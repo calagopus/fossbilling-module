@@ -157,6 +157,7 @@ class Service implements InjectionAwareInterface
             'panel_url' => rtrim($panelUrl, '/'),
             'api_key' => $apiKey,
             'user_language' => $language !== '' ? $language : 'en',
+            'delete_users_on_client_delete' => self::isEnabled($data['delete_users_on_client_delete'] ?? '') ? '1' : '0',
         ];
 
         if ($settings['panel_url'] !== '' && $settings['api_key'] !== '') {
@@ -164,6 +165,47 @@ class Service implements InjectionAwareInterface
         }
 
         return $this->di['mod_service']('extension')->setConfig($settings);
+    }
+
+    /**
+     * Runs before the client row is removed, so throwing here aborts the client deletion.
+     */
+    public static function onBeforeAdminClientDelete(\Box_Event $event): void
+    {
+        $params = $event->getParameters();
+        $di = $event->getDi();
+
+        $di['mod_service']('servicecalagopus')->deletePanelUser((int) $params['id']);
+    }
+
+    /**
+     * Delete the panel user linked to a client, including every server they own.
+     * Throws on API failure so the client deletion is aborted rather than leaving data behind.
+     */
+    public function deletePanelUser(int $clientId): void
+    {
+        if (!self::isEnabled($this->getSettings()['delete_users_on_client_delete'] ?? '')) {
+            return;
+        }
+
+        $api = $this->getApi();
+        $panelUser = $api->getUserByExternalId(self::userExternalId($clientId));
+        if (!$panelUser) {
+            return;
+        }
+
+        foreach ($api->getUserOwnedServers($panelUser['uuid']) as $server) {
+            try {
+                $api->deleteServer($server['uuid'], true);
+            } catch (CalagopusAPIException $e) {
+                if ($e->status !== 404) {
+                    throw $e;
+                }
+            }
+        }
+
+        $api->deleteUser($panelUser['uuid']);
+        $this->di['logger']->info('Deleted Calagopus panel user %s of removed client #%s.', $panelUser['uuid'], $clientId);
     }
 
     public function getApi(): CalagopusAPI
@@ -241,60 +283,60 @@ class Service implements InjectionAwareInterface
         $errors = [];
 
         if (empty($config['nest_uuid'])) {
-            $errors[] = 'Nest is required.';
+            $errors[] = __trans('Nest is required.');
         }
         if (empty($config['egg_uuid'])) {
-            $errors[] = 'Egg is required.';
+            $errors[] = __trans('Egg is required.');
         }
         if (empty($config['node_uuid']) && empty($config['location_uuids'])) {
-            $errors[] = 'Either a node or at least one location (deploy mode) must be selected.';
+            $errors[] = __trans('Either a node or at least one location (deploy mode) must be selected.');
         }
 
         $portRange = trim((string) ($config['port_range'] ?? ''));
         if ($portRange !== '' && self::parsePortRange($portRange) === null) {
-            $errors[] = 'Port Range must be a port or a range like 25565-25665 (1-65535).';
+            $errors[] = __trans('Port Range must be a port or a range like 25565-25665 (1-65535).');
         }
 
         $memory = (string) ($config['memory'] ?? '');
         if (!is_numeric($memory) || (int) $memory < 0) {
-            $errors[] = 'Memory must be a non-negative integer (MB).';
+            $errors[] = __trans('Memory must be a non-negative integer (MB).');
         }
 
         $disk = (string) ($config['disk'] ?? '');
         if (!is_numeric($disk) || (int) $disk < 0) {
-            $errors[] = 'Disk must be a non-negative integer (MB).';
+            $errors[] = __trans('Disk must be a non-negative integer (MB).');
         }
 
         $cpu = (string) ($config['cpu'] ?? '');
         if (!is_numeric($cpu) || (int) $cpu < 0) {
-            $errors[] = 'CPU limit must be a non-negative integer.';
+            $errors[] = __trans('CPU limit must be a non-negative integer.');
         }
 
         $swap = (string) ($config['swap'] ?? '');
         if ($swap !== '' && (!is_numeric($swap) || (int) $swap < -1)) {
-            $errors[] = 'Swap must be -1 (unlimited) or a non-negative integer (MB).';
+            $errors[] = __trans('Swap must be -1 (unlimited) or a non-negative integer (MB).');
         }
 
         $memoryOverhead = (string) ($config['memory_overhead'] ?? '');
         if ($memoryOverhead !== '' && (!is_numeric($memoryOverhead) || (int) $memoryOverhead < 0)) {
-            $errors[] = 'Memory Overhead must be a non-negative integer (MB).';
+            $errors[] = __trans('Memory Overhead must be a non-negative integer (MB).');
         }
 
         $ioWeight = (string) ($config['io_weight'] ?? '');
         if ($ioWeight !== '' && (!is_numeric($ioWeight) || (int) $ioWeight < 10 || (int) $ioWeight > 1000)) {
-            $errors[] = 'IO Weight must be an integer between 10 and 1000.';
+            $errors[] = __trans('IO Weight must be an integer between 10 and 1000.');
         }
 
-        foreach (['allocations_limit' => 'Allocation Limit', 'database_limit' => 'Database Limit', 'backup_limit' => 'Backup Limit', 'schedule_limit' => 'Schedule Limit'] as $key => $label) {
+        foreach (['allocations_limit' => __trans('Allocation Limit'), 'database_limit' => __trans('Database Limit'), 'backup_limit' => __trans('Backup Limit'), 'schedule_limit' => __trans('Schedule Limit')] as $key => $label) {
             $value = (string) ($config[$key] ?? '');
             if ($value !== '' && (!is_numeric($value) || (int) $value < 0)) {
-                $errors[] = $label . ' must be a non-negative integer.';
+                $errors[] = __trans(':label must be a non-negative integer.', [':label' => $label]);
             }
         }
 
         $builtInLimits = array_intersect(array_keys(self::parseCustomFeatureLimits((string) ($config['custom_feature_limits'] ?? ''))), ['allocations', 'databases', 'backups', 'schedules']);
         if (!empty($builtInLimits)) {
-            $errors[] = 'Custom Feature Limits cannot contain ' . implode(', ', $builtInLimits) . ', use the limit fields instead.';
+            $errors[] = __trans('Custom Feature Limits cannot contain :keys, use the limit fields instead.', [':keys' => implode(', ', $builtInLimits)]);
         }
 
         if (!empty($errors)) {

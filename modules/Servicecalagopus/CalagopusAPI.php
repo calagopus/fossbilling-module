@@ -84,7 +84,7 @@ class CalagopusAPI
             $status = $response->getStatusCode();
             $body = $response->getContent(false);
         } catch (TransportExceptionInterface $e) {
-            throw new CalagopusAPIException(0, 'Unable to connect to the Calagopus panel: ' . $e->getMessage());
+            throw new CalagopusAPIException(0, __trans('Unable to connect to the Calagopus panel: :error', [':error' => $e->getMessage()]));
         }
 
         $decoded = json_decode($body, true);
@@ -96,11 +96,11 @@ class CalagopusAPI
                 is_array($decoded['errors'] ?? null) ? $decoded['errors'] : ['Unknown API error']
             );
 
-            throw new CalagopusAPIException($status, 'API Error (HTTP ' . $status . '): ' . implode(', ', $errors));
+            throw new CalagopusAPIException($status, __trans('API Error (HTTP :status): :errors', [':status' => (string) $status, ':errors' => implode(', ', $errors)]));
         }
 
         if ($body !== '' && !is_array($decoded)) {
-            throw new CalagopusAPIException($status, 'The panel returned an invalid response. Check the panel URL.');
+            throw new CalagopusAPIException($status, __trans('The panel returned an invalid response. Check the panel URL.'));
         }
 
         return $decoded ?? [];
@@ -109,12 +109,12 @@ class CalagopusAPI
     /**
      * Fetch every page of a paginated admin list endpoint.
      */
-    public function getAll(string $endpoint, string $wrapper): array
+    public function getAll(string $endpoint, string $wrapper, array $query = []): array
     {
         $items = [];
         $page = 1;
         do {
-            $response = $this->get($endpoint, ['page' => $page, 'per_page' => 100]);
+            $response = $this->get($endpoint, $query + ['page' => $page, 'per_page' => 100]);
             $data = $response[$wrapper]['data'] ?? [];
             array_push($items, ...$data);
             ++$page;
@@ -152,13 +152,7 @@ class CalagopusAPI
      */
     public function searchUsers(string $search): array
     {
-        $response = $this->get('/api/admin/users', [
-            'page' => 1,
-            'per_page' => 100,
-            'search' => $search,
-        ]);
-
-        return $response['users']['data'] ?? [];
+        return $this->getAll('/api/admin/users', 'users', ['search' => $search]);
     }
 
     /**
@@ -167,6 +161,22 @@ class CalagopusAPI
     public function updateUser(string $userUuid, array $data): array
     {
         return $this->patch('/api/admin/users/' . $userUuid, $data);
+    }
+
+    /**
+     * Delete a user by UUID. The panel refuses this while the user still owns servers.
+     */
+    public function deleteUser(string $userUuid): array
+    {
+        return $this->delete('/api/admin/users/' . $userUuid);
+    }
+
+    /**
+     * List every server owned by a user (subuser access is not included).
+     */
+    public function getUserOwnedServers(string $userUuid): array
+    {
+        return $this->getAll('/api/admin/users/' . $userUuid . '/servers', 'servers', ['owned' => 'true']);
     }
 
     /**
@@ -219,7 +229,7 @@ class CalagopusAPI
             }
         }
 
-        throw new CalagopusAPIException(409, 'User with this email/username already exists on the panel. After verifying the client owns that panel account, set its external ID to ' . $externalId . ' to link it to this billing account.');
+        throw new CalagopusAPIException(409, __trans('User with this email/username already exists on the panel. After verifying the client owns that panel account, set its external ID to :external_id to link it to this billing account.', [':external_id' => $externalId]));
     }
 
     /**

@@ -1,4 +1,4 @@
-{% block subject %}[{{ guest.system_company.name }}] {{ order.title|default('') }} Activated{% endblock %}
+{% block subject %}[{{ guest.system_company.name }}] {{ order.title|default('') }} {{ 'Activated'|trans }}{% endblock %}
 {% block content %}
 {% set order = order|default({}) %}
 {% set service = service|default({}) %}
@@ -37,21 +37,21 @@
 	</style>
 </head>
 <body>
-	<h1>Order Is Now Active</h1>
-	<p>Hello {{ c.first_name|default('') }} {{ c.last_name|default('') }},</p>
-	<p>Your <strong>{{ order.title|default('') }}</strong> is now activated.</p>
+	<h1>{{ 'Order Is Now Active'|trans }}</h1>
+	<p>{{ 'Hello :name,'|trans({':name': c.first_name|default('') ~ ' ' ~ c.last_name|default('')}) }}</p>
+	<p>{{ 'Your :title is now activated.'|trans({':title': order.title|default('')}) }}</p>
 
     {% if service.server is defined %}
-    <p><strong>Server Name:</strong> {{ service.server.name }}</p>
+    <p><strong>{{ 'Server Name:'|trans }}</strong> {{ service.server.name }}</p>
     {% if service.server.address %}
-    <p><strong>Address:</strong> {{ service.server.address }}</p>
+    <p><strong>{{ 'Address:'|trans }}</strong> {{ service.server.address }}</p>
     {% endif %}
     {% endif %}
     {% if service.panel_url is defined %}
-    <p>You can manage your server on the <a href="{{ service.panel_url }}" target="_blank">server panel</a>. If this is your first server, check your inbox for an email from the panel to set your password.</p>
+    <p>{{ 'You can manage your server on the'|trans }} <a href="{{ service.panel_url }}" target="_blank">{{ 'server panel'|trans }}</a>. {{ 'If this is your first server, check your inbox for an email from the panel to set your password.'|trans }}</p>
     {% endif %}
 
-    <p>You may <a href="{{ 'login'|url(query: { 'email': c.email|default('') }, area: 'client') }}" target="_blank">login</a> or <a href='{{ "order/service/manage/#{order.id|default('')}"|url(area: 'client') }}' target="_blank">manage your order.</a>
+    <p>{{ 'You may'|trans }} <a href="{{ 'login'|url(query: { 'email': c.email|default('') }, area: 'client') }}" target="_blank">{{ 'login'|trans }}</a> {{ 'or'|trans }} <a href='{{ "order/service/manage/#{order.id|default('')}"|url(area: 'client') }}' target="_blank">{{ 'manage your order.'|trans }}</a>
 
 	<div class="signature">{{ guest.system_email.signature }}</div>
 </body>
